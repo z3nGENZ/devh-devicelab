@@ -1,0 +1,25 @@
+"""Logcat collection and level filtering."""
+from __future__ import annotations
+
+from .adb import shell
+
+LEVELS = {"verbose": "V", "debug": "D", "info": "I", "warning": "W", "error": "E", "fatal": "F"}
+ORDER = "VDIWEF"
+
+
+def filter_logcat(text: str, level: str = "error") -> list[str]:
+    """Keep lines at or above `level`. Logcat brief format: X/Tag( pid): msg"""
+    minimum = LEVELS[level.lower()]
+    kept = []
+    for line in text.splitlines():
+        if len(line) >= 2 and line[1] == "/" and line[0] in ORDER:
+            if ORDER.index(line[0]) >= ORDER.index(minimum):
+                kept.append(line)
+        elif kept:
+            kept.append(line)  # continuation line
+    return kept
+
+
+def logcat(serial: str, level: str = "error", lines: int = 500) -> list[str]:
+    raw = shell(serial, "logcat", "-d", "-t", str(lines), timeout=60)
+    return filter_logcat(raw, level)

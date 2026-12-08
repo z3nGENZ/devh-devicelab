@@ -1,79 +1,55 @@
-# devh-devicelab
+# DEVH DeviceLab
 
-A complete Android device research toolkit with a Linux CLI interface.
+Professional Android device diagnostics and management platform for Linux.
+Project 01 — toolkit.team-nocturnal.com
 
-Wraps ADB and Fastboot behind one consistent, scriptable command line for
-device research: firmware inspection, diagnostics, partition information
-and automated reports.
+One CLI instead of dozens of manual ADB commands: connect a phone, run one
+command, get a complete diagnostic report.
 
-## Status
-
-Scaffold / CLI skeleton (v0.1.0). Core commands are wired and tested with
-mocked ADB/Fastboot output. Live-device behaviour is read-only by default.
-
-## Requirements
-
-- Linux
-- Python 3.10+
-- Android platform-tools (`adb`, `fastboot`) on PATH for live device work
-
-## Install (dev mode)
+## Install
 
 ```bash
-git clone <your-repo-url> devh-devicelab
+git clone https://github.com/z3nGENZ/devh-devicelab.git
 cd devh-devicelab
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 devicelab --help
 ```
 
-No third-party Python dependencies: stdlib only.
+Requirements: Linux, Python 3.10+, Android platform-tools (`adb`, `fastboot`).
 
-## Quick start
+## Usage
 
 ```bash
-devicelab doctor                 # check adb / fastboot availability + versions
-devicelab adb devices            # list ADB devices
-devicelab adb info               # properties of the (first) ADB device
-devicelab fastboot devices       # list Fastboot devices
-devicelab fastboot info          # bootloader variables (getvar all)
-devicelab partitions             # partition table via /dev/block/by-name
-devicelab diagnostics            # battery, storage, memory, uptime
-devicelab firmware inspect fw.zip
-devicelab report --format md --output report.md
+devicelab devices                       # auto-detect USB / wireless devices
+devicelab connect 192.168.1.20:5555     # wireless ADB
+devicelab inspect                       # full device information
+devicelab hardware                      # CPU / memory
+devicelab battery                       # battery health
+devicelab storage                       # storage usage
+devicelab packages                      # installed packages (--third-party for user apps)
+devicelab logcat --level error          # filtered logcat (verbose|debug|info|warning|error|fatal)
+devicelab partitions                    # partition metadata (where permitted)
+devicelab fastboot                      # bootloader + verified boot info
+devicelab firmware inspect fw.zip       # firmware archive inspection
+devicelab report --format json          # or --format html, --output report.html
 ```
 
-Use `--serial <serial>` on device commands when more than one device is attached.
+Use `--serial <serial>` when more than one device is attached.
 
-## Safety
+## Architecture
 
-- Read-only by default. No flashing, wiping, unlocking or reboot-to-write
-  commands are exposed in the skeleton.
-- Every external call goes through one runner module, is timed out, and
-  never uses a shell.
+Linux CLI → DeviceLab Core (device manager + command runner) → ADB Manager,
+Fastboot Inspector, Device Information, Logcat Analyzer → Android device,
+with JSON / HTML reports out.
 
 ## Layout
 
-```
-src/devicelab/
-  cli.py          # argument parsing / entry point
-  runner.py       # safe subprocess wrapper (no shell, timeouts)
-  adb.py          # ADB device listing + properties
-  fastboot.py     # Fastboot device listing + getvar
-  firmware.py     # firmware archive inspection (zip, hashes, build.prop)
-  diagnostics.py  # battery / storage / memory / uptime
-  partitions.py   # partition information
-  report.py       # automated Markdown / JSON reports
-tests/            # unittest suite, mocked tool output
-```
+See `docs/ARCHITECTURE.md`.
 
-## Roadmap
+## Safety
 
-- [x] CLI skeleton: doctor, adb, fastboot, partitions, diagnostics, firmware, report
-- [ ] Live-device verification on a real test device
-- [ ] Firmware: payload.bin / sparse image parsing
-- [ ] Report: HTML output, multi-device reports
-- [ ] Fastboot: guarded flashing commands behind explicit confirmation
+Read-only by default. No flashing, wiping or unlocking commands.
 
 ## License
 

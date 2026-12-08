@@ -5,6 +5,5 @@ __pycache__/
 dist/
 build/
 reports/
-*.img
-*.zip
-!tests/fixtures/*.zip
+*.html
+!examples/*.html
