@@ -1,5 +1,7 @@
 # DEVH DeviceLab
 
+**Live dashboard:** [http://rex:8080](http://rex:8080) (on the tailnet) · **Website:** https://toolkit.team-nocturnal.com
+
 Professional Android device diagnostics and management platform for Linux.
 Project 01 — toolkit.team-nocturnal.com
 
