@@ -10,7 +10,10 @@ Stdlib only (http.server); no extra dependencies.
 from __future__ import annotations
 
 import argparse
+import base64
+import hmac
 import json
+import os
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -192,6 +195,31 @@ def snapshot(serial: str | None = None) -> dict:
     }
 
 
+# --- Optional Basic Auth -------------------------------------------------
+# When ~/.deploy-secrets/devicelab-web.pass exists, every route requires
+# HTTP Basic Auth (user "admin", password from that file). This keeps the
+# dashboard safe to expose through the Cloudflare Tunnel.
+def _expected_auth_header() -> str | None:
+    try:
+        path = os.path.expanduser("~/.deploy-secrets/devicelab-web.pass")
+        with open(path, encoding="utf-8") as fh:
+            password = fh.read().strip()
+    except OSError:
+        return None
+    if not password:
+        return None
+    token = base64.b64encode(f"admin:{password}".encode()).decode()
+    return f"Basic {token}"
+
+
+def _authorized(handler) -> bool:
+    expected = _expected_auth_header()
+    if expected is None:
+        return True
+    provided = handler.headers.get("Authorization", "")
+    return hmac.compare_digest(provided, expected)
+
+
 def _json(handler, data, status=200):
     body = json.dumps(data).encode()
     handler.send_response(status)
@@ -208,6 +236,15 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if not _authorized(self):
+            body = b"Authentication required"
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="DEVH DeviceLab"')
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         url = urlparse(self.path)
         qs = parse_qs(url.query)
         serial = (qs.get("serial") or [None])[0]
