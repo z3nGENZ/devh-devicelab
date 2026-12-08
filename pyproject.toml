@@ -16,6 +16,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 devicelab = "devicelab.cli:app"
+devicelab-web = "devicelab.webapp:main"
 
 [tool.setuptools.packages.find]
 include = ["devicelab*"]

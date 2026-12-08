@@ -37,6 +37,18 @@ devicelab report --format json          # or --format html, --output report.html
 
 Use `--serial <serial>` when more than one device is attached.
 
+## Website (live dashboard)
+
+```bash
+devicelab-web --port 8080
+# open http://<this-machine>:8080  (on the tailnet: http://rex:8080)
+```
+
+The dashboard is backed by the real toolkit modules: connected devices,
+device information, battery, hardware, storage and error logcat refresh
+every 3 seconds, and complete JSON/HTML reports can be downloaded.
+Intended public home: https://toolkit.team-nocturnal.com
+
 ## Architecture
 
 Linux CLI → DeviceLab Core (device manager + command runner) → ADB Manager,
