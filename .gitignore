@@ -4,6 +4,6 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-reports/
+/reports-output/
 *.html
 !examples/*.html
