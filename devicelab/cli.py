@@ -16,7 +16,10 @@ from .modules import fastboot as fastboot_mod
 from .modules import firmware as firmware_mod
 from .modules import hardware as hardware_mod
 from .modules import logcat as logcat_mod
+from .core.scoring import health_score
 from .modules import packages as packages_mod
+from .modules import performance as performance_mod
+from .modules import security as security_mod
 from .modules import partitions as partitions_mod
 from .modules import storage as storage_mod
 from .reports import collect as collect_report
@@ -137,11 +140,88 @@ def packages(serial: str = typer.Option(None, "--serial"),
 @app.command()
 def logcat(serial: str = typer.Option(None, "--serial"),
            level: str = typer.Option("error", "--level"),
-           lines: int = typer.Option(500, "--lines")):
-    """Collect logcat filtered by level (verbose|debug|info|warning|error|fatal)."""
+           lines: int = typer.Option(500, "--lines"),
+           follow: bool = typer.Option(False, "--follow")):
+    """Collect logcat filtered by level (verbose|debug|info|warning|error|fatal).
+
+    With --follow, stream new lines live until Ctrl+C."""
     s = _serial(serial)
+    if follow:
+        console.print("[dim]Streaming logcat (Ctrl+C to stop)…[/dim]")
+        try:
+            for line in logcat_mod.stream_logcat(s, level):
+                console.print(line)
+        except KeyboardInterrupt:
+            console.print("[dim]Stopped.[/dim]")
+        return
     for line in logcat_mod.logcat(s, level, lines):
         console.print(line)
+
+
+@app.command()
+def security(serial: str = typer.Option(None, "--serial")):
+    """Security posture: verified boot, SELinux, encryption, patch level, root indicators."""
+    s = _serial(serial)
+    table = Table("Check", "Value")
+    for k, v in security_mod.security(s).items():
+        table.add_row(k, str(v))
+    console.print(table)
+
+
+@app.command()
+def performance(serial: str = typer.Option(None, "--serial")):
+    """Performance snapshot: CPU, RAM usage, uptime, load average."""
+    s = _serial(serial)
+    console.print_json(json=json.dumps(performance_mod.performance(s)))
+
+
+@app.command()
+def health(serial: str = typer.Option(None, "--serial")):
+    """Device health score (0-100) with a transparent breakdown."""
+    s = _serial(serial)
+    bat = battery_mod.battery(s)
+    result = health_score(bat, storage_mod.storage(s), security_mod.security(s))
+    table = Table("Component", "Points", "Note")
+    for name, comp in result["components"].items():
+        table.add_row(name, f"{comp['points']}/{comp['max']}", comp["note"])
+    console.print(table)
+    console.print(f"[bold]Health score: {result['score']}/100 — {result['grade']}[/bold]")
+
+
+@app.command()
+def monitor(serial: str = typer.Option(None, "--serial"),
+            interval: float = typer.Option(2.0, "--interval")):
+    """Live monitor: battery, storage, RAM and health score, refreshing in place (Ctrl+C to stop)."""
+    from rich.live import Live
+    from rich.panel import Panel
+    s = _serial(serial)
+    def snapshot_text() -> str:
+        bat = battery_mod.battery(s)
+        perf = performance_mod.performance(s)
+        result = health_score(bat, storage_mod.storage(s), security_mod.security(s))
+        return (f"Battery: {bat.get('level_percent')}%  {bat.get('temperature_c')}°C\n"
+                f"RAM used: {perf.get('ram_used_percent')}%  Uptime: {perf.get('uptime_seconds')}s\n"
+                f"Health score: {result['score']}/100 — {result['grade']}")
+    try:
+        with Live(Panel(snapshot_text(), title="DEVH DeviceLab — live monitor"), refresh_per_second=1) as live:
+            import time as _time
+            while True:
+                _time.sleep(interval)
+                live.update(Panel(snapshot_text(), title="DEVH DeviceLab — live monitor"))
+    except KeyboardInterrupt:
+        console.print("[dim]Monitor stopped.[/dim]")
+
+
+@app.command()
+def screenshot(serial: str = typer.Option(None, "--serial"),
+               output: str = typer.Option("devicelab-screenshot.png", "--output")):
+    """Capture the device screen to a PNG file."""
+    s = _serial(serial)
+    try:
+        adb_mod.screenshot(s, output)
+    except Exception as exc:
+        _fail(exc)
+    console.print(f"Screenshot saved to {output}")
 
 
 @app.command()

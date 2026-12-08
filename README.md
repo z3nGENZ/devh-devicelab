@@ -1,5 +1,7 @@
 # DEVH DeviceLab
 
+[![CI](https://github.com/z3nGENZ/devh-devicelab/actions/workflows/ci.yml/badge.svg)](https://github.com/z3nGENZ/devh-devicelab/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/z3nGENZ/devh-devicelab)](https://github.com/z3nGENZ/devh-devicelab/releases)
+
 **Live dashboard:** [http://rex:8080](http://rex:8080) (on the tailnet) · **Website:** https://toolkit.team-nocturnal.com
 
 Professional Android device diagnostics and management platform for Linux.
